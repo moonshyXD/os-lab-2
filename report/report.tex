@@ -9,6 +9,13 @@
 \newcommand{\ReportYear}{2026}
 \newcommand{\ReportCourse}{Операционные системы и архитектура компьютера}
 
+\ifPDFTeX\else
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{}
+  \IfFontExistsTF{DejaVu Sans Mono}{\setmonofont{DejaVu Sans Mono}}{}
+\fi
+\fvset{breaksymbolleft={\textgreater},breakanywheresymbolpre={}}
+\setlength{\emergencystretch}{2em}
+
 \begin{document}
 \input{titlepage}
 
@@ -25,7 +32,7 @@
 
 \begin{table}[H]
 \caption{Структура исходного кода}
-\begin{tabularx}{\linewidth}{|P{3.2cm}|L|}
+\begin{tabularx}{\linewidth}{|P{3.9cm}|L|}
 \hline
 \thead{Файл} & \thead{Назначение}\tabularnewline \hline
 \texttt{parent.c} & Настройка \texttt{SIGPIPE}, создание канала и ребёнка, отправка строк, ожидание завершения. \\ \hline
@@ -38,6 +45,7 @@
 \end{tabularx}
 \end{table}
 
+\clearpage
 Функция \texttt{run\_pipeline} подготавливает сигнал, вызывает \texttt{pipe} и \texttt{fork}. В дочерней ветке \texttt{start\_child} выполняет \texttt{dup2} и \texttt{execv}. В родительской ветке \texttt{run\_parent} закрывает лишний дескриптор, вызывает \texttt{send\_commands}, закрывает канал и дожидается ребёнка. В программе ребёнка \texttt{process\_lines} читает команды и вызывает \texttt{sum\_line}; \texttt{write\_sum} передаёт отформатированный результат через \texttt{write\_all}.
 
 Основные типы данных: \texttt{pid\_t} хранит идентификатор дочернего процесса, массив \texttt{int pipe1[2]} — дескрипторы чтения и записи канала, а \texttt{char *} вместе с \texttt{size\_t} используется для строк произвольной длины. Тип \texttt{ssize\_t} позволяет вернуть число прочитанных байтов либо \texttt{-1} при ошибке; перечисление \texttt{Status} различает успешную обработку, конец ввода и ошибки разбора или ввода-вывода.
@@ -57,6 +65,7 @@
 \end{tabularx}
 \end{table}
 
+\clearpage
 \subsection{Системные вызовы}
 
 \begin{table}[H]
@@ -98,6 +107,7 @@
 
 В обеих таблицах приведены все 24 различных имени системных вызовов из сохранённой трассы; повторные вызовы отражены в счётчиках. Часть обращений к \texttt{openat}, \texttt{read}, \texttt{close} и другим функциям относится к динамическому загрузчику и libc, поэтому она отделена от действий прикладного кода. Имена \texttt{clone}, \texttt{pipe2}, \texttt{execve} и \texttt{wait4} зависят от реализации libc и ядра.
 
+\clearpage
 \subsection{Ключевые фрагменты кода}
 
 Родитель создаёт канал и дочерний процесс; ошибки системных вызовов проверяются до продолжения работы.
@@ -117,12 +127,13 @@
 \inputcode[fontsize=\footnotesize,firstline=90,lastline=102]{../src/parent.c}
 \end{listingblock}
 
-Дочерний процесс проверяет числа и записывает сумму только для корректной строки.
 \clearpage
+Дочерний процесс проверяет числа и записывает сумму только для корректной строки.
 \begin{listingblock}{Проверка целых чисел и накопление суммы (sum.c)}
 \inputcode[fontsize=\footnotesize,firstline=8,lastline=46]{../src/sum.c}
 \end{listingblock}
 
+\clearpage
 \section{Результаты}
 
 В зафиксированном запуске входной файл содержал имя результата и три строки чисел:
@@ -165,6 +176,7 @@ cat result.txt
 \end{tabularx}
 \end{table}
 
+\clearpage
 \section{Демонстрация работы strace}
 
 Трасса содержит 125 вызовов, если считать каждый начатый вызов один раз и не считать строки \texttt{resumed} повторно. В ней наблюдаются создание одного канала и одного дочернего процесса, два запуска исполняемых образов, перенаправление stdin ребёнка, запись трёх команд и трёх сумм, закрытие канала и ожидание ребёнка.
@@ -182,7 +194,6 @@ cat result.txt
 
 Запись подтверждает передачу команд по дескриптору 4. В дочернем процессе дескриптор 3 становится стандартным вводом. PID в трассе относится к конкретному запуску и при повторении изменится.
 
-\clearpage
 \begin{listingblock}{Запись результатов и ожидание}
 \begin{terminal}
 1420 write(3, "6\n", 2) = 2
@@ -199,16 +210,16 @@ cat result.txt
 
 \appendixsection{А}{Исходный код проекта}
 
-\begin{listingblock}{Файл parent.c}\inputcode{../src/parent.c}\end{listingblock}
-\begin{listingblock}{Файл parent\_input.c}\inputcode{../src/parent_input.c}\end{listingblock}
-\begin{listingblock}{Файл parent\_input.h}\inputcode{../src/parent_input.h}\end{listingblock}
-\begin{listingblock}{Файл child.c}\inputcode{../src/child.c}\end{listingblock}
-\begin{listingblock}{Файл sum.c}\inputcode{../src/sum.c}\end{listingblock}
-\begin{listingblock}{Файл sum.h}\inputcode{../src/sum.h}\end{listingblock}
-\begin{listingblock}{Файл pipe\_io.c}\inputcode{../src/pipe_io.c}\end{listingblock}
-\begin{listingblock}{Файл pipe\_io.h}\inputcode{../src/pipe_io.h}\end{listingblock}
-\begin{listingblock}{Файл status.h}\inputcode{../src/status.h}\end{listingblock}
-\begin{listingblock}{Файл Makefile}\inputcode{../src/Makefile}\end{listingblock}
+\begin{listingblock}{Файл parent.c}\inputcode[fontsize=\footnotesize]{../src/parent.c}\end{listingblock}
+\begin{listingblock}{Файл parent\_input.c}\inputcode[fontsize=\footnotesize]{../src/parent_input.c}\end{listingblock}
+\begin{listingblock}{Файл parent\_input.h}\inputcode[fontsize=\footnotesize]{../src/parent_input.h}\end{listingblock}
+\begin{listingblock}{Файл child.c}\inputcode[fontsize=\footnotesize]{../src/child.c}\end{listingblock}
+\begin{listingblock}{Файл sum.c}\inputcode[fontsize=\footnotesize]{../src/sum.c}\end{listingblock}
+\begin{listingblock}{Файл sum.h}\inputcode[fontsize=\footnotesize]{../src/sum.h}\end{listingblock}
+\begin{listingblock}{Файл pipe\_io.c}\inputcode[fontsize=\footnotesize]{../src/pipe_io.c}\end{listingblock}
+\begin{listingblock}{Файл pipe\_io.h}\inputcode[fontsize=\footnotesize]{../src/pipe_io.h}\end{listingblock}
+\begin{listingblock}{Файл status.h}\inputcode[fontsize=\footnotesize]{../src/status.h}\end{listingblock}
+\begin{listingblock}{Файл Makefile}\inputcode[fontsize=\footnotesize]{../src/Makefile}\end{listingblock}
 
 \appendixsection{Б}{Полная трасса лабораторной работы №2}
 
